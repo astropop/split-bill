@@ -24,3 +24,12 @@ export interface Snapshot {
   label: string;
   data: SnapshotData;
 }
+
+const CURRENCIES = [
+  { value: "₫", label: "VND" },
+  { value: "$", label: "USD" },
+  { value: "AU$", label: "AUD" },
+  { value: "€", label: "EUR" },
+  { value: "¥", label: "JPY" },
+  { value: "k", label: "k" },
+];

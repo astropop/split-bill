@@ -1,5 +1,6 @@
 "use server";
-import { SplitBillForm } from "@/components/pages/home";
+
+import SplitBillForm from "@/components/pages/home";
 import { Metadata } from "next";
 
 export default async function Page() {
