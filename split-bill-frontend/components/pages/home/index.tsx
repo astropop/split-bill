@@ -64,7 +64,6 @@ const CURRENCIES = [
   { value: "AU$", label: "AUD (Australian Dollar)" },
   { value: "€", label: "EUR (Euro)" },
   { value: "¥", label: "JPY (Japanese Yen)" },
-  { value: "k", label: "k (Thousands)" },
 ];
 
 export default function SplitBillApp() {
@@ -119,17 +118,13 @@ export default function SplitBillApp() {
 
   const formatMoney = (value: number): string => {
     let formatted: string;
-    if (
-      currencySymbol === "₫" ||
-      currencySymbol === "¥" ||
-      currencySymbol === "k"
-    ) {
+    if (currencySymbol === "₫" || currencySymbol === "¥") {
       formatted = Math.round(value).toLocaleString("vi-VN");
     } else {
       formatted = value.toFixed(2);
     }
 
-    if (currencySymbol === "₫" || currencySymbol === "k") {
+    if (currencySymbol === "₫") {
       return `${formatted}${currencySymbol}`;
     }
     return `${currencySymbol}${formatted}`;
