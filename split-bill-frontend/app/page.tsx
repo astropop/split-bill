@@ -1,10 +1,10 @@
 "use server";
-import { ComponentExample } from "@/components/component-example";
-import { BugReportForm } from "@/components/pages/home";
+
+import SplitBillForm from "@/components/pages/home";
 import { Metadata } from "next";
 
 export default async function Page() {
-  return <BugReportForm />;
+  return <SplitBillForm />;
 }
 
 export async function generateMetadata(): Promise<Metadata> {
