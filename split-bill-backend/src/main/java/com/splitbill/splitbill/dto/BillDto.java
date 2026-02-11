@@ -1,6 +1,7 @@
 package com.splitbill.splitbill.dto;
 
 import lombok.Data;
+import lombok.NonNull;
 
 import java.util.List;
 

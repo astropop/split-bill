@@ -11,6 +11,8 @@ import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -26,65 +28,20 @@ public class BillService {
 
 
     /**
-     * Check bill by public and pass code
-     * return 0 : input null value
-     * return 2 : public code not matching the length
-     * return 3 : pass code not matching the length
-     * return 9 : bill not exist
-     * return 1 : bill existed
-     * @param publicCode
-     * @param passCode
-     * @return
+     * API 001P01: create a bill
+     * 1 create a new bill
+     * 2 add users
+     * 3 save into database
+     *
+     * @param dto group name, currency, list of users
+     * @return public code and pass code
      */
-    public Integer checkExistingBill(String publicCode, String passCode) {
-        if (publicCode == null || passCode == null) {
-            return 0;
-        }
-
-        if (publicCode.length() != PUBLIC_CODE_LENGTH) {
-            return 2;
-        }
-
-        if (passCode.length() != PASS_CODE_LENGTH) {
-            return 3;
-        }
-
-        boolean existingBill = repository.existsByPublicCodeAndPassCode(publicCode, passCode);
-        if (!existingBill) {
-            return 9;
-        }
-        return 1;
-    }
-
-    /**
-     * 1. find existing code
-     * 2.1 update bill
-     * 2.2 create a new bill if not exist
-     * 3. add users
-     *  param publicCode
-     * @param dto return public code and pass code
-     * @return
-     */
-    public BillResponseDto saveOrUpdate(String publicCode, BillDto dto) {
-        Bill bill;
-
-        Optional<Bill> existingBill = repository.findByPublicCode(publicCode);
-
-        if (existingBill.isPresent()) {
-
-            bill = existingBill.get();
-            bill.setGroupName(dto.getGroupName());
-            bill.setCurrency(dto.getCurrency());
-
-            bill.getParticipants().clear();
-        } else {
-
-            bill = new Bill();
-            bill.setPublicCode(publicCode != null ? publicCode : generateNewPublicCode());
-            bill.setPassCode(generateNewPassCode());
-            bill.setGroupName(dto.getGroupName());
-            bill.setCurrency(dto.getCurrency());
-        }
+    public BillResponseDto saveBill(BillDto dto) {
+        Bill bill = new Bill();
+        bill.setPublicCode(generateNewPublicCode());
+        bill.setPassCode(generateNewPassCode());
+        bill.setGroupName(dto.getGroupName());
+        bill.setCurrency(dto.getCurrency());
 
         for (ParticipantDto pDto : dto.getParticipants()) {
             BillParticipant p = new BillParticipant(
@@ -101,7 +58,124 @@ public class BillService {
     }
 
     /**
+     * API 003P01: View a bill by guesses
+     * 1. verify public code
+     * 2. return information in a bill
+     *
+     * @param publicCode public code from url
+     * @return information in a bill
+     */
+    public BillDto viewBill(String publicCode) {
+        if (publicCode == null) {
+            return null;
+        }
+        if (publicCode.length() != PUBLIC_CODE_LENGTH) {
+            return null;
+        }
+
+        Optional<Bill> existingBill = repository.findByPublicCode(publicCode);
+        if (existingBill.isEmpty()) {
+            return null;
+        }
+        Bill bill = existingBill.get();
+        return existingBill.map(BillService::getBillDto).orElse(null);
+    }
+
+    /**
+     * API 004P01: View a bill for editing
+     * 1 verify inputs
+     * 2 return a bill by codes, null when it is invalid
+     *
+     * @param publicCode as input
+     * @param passCode   as input
+     * @return information in a bill
+     */
+    public BillDto viewBillToEdit(String publicCode, String passCode) {
+        if (publicCode == null || passCode == null) {
+            return null;
+        }
+        if (publicCode.length() != PUBLIC_CODE_LENGTH || passCode.length() != PASS_CODE_LENGTH) {
+            return null;
+        }
+
+        Optional<Bill> existingBill = repository.findByPublicCodeAndPassCode(publicCode, passCode);
+
+        if (existingBill.isEmpty()) {
+            return null;
+        }
+
+        return existingBill.map(BillService::getBillDto).orElse(null);
+    }
+
+    /**
+     * API 004P02: Update an existing bill by public code and pass code
+     * 1 verify inputs
+     * 2 update existing bill
+     * 3 return codes, null when it is invalid
+     *
+     * @param publicCode as input
+     * @param passCode   as input
+     * @param dto        information in form
+     * @return codes
+     */
+    public BillResponseDto updateBill(String publicCode, String passCode, BillDto dto) {
+        if (publicCode == null || passCode == null) {
+            return null;
+        }
+        if (publicCode.length() != PUBLIC_CODE_LENGTH || passCode.length() != PASS_CODE_LENGTH) {
+            return null;
+        }
+
+        Optional<Bill> existingBill = repository.findByPublicCodeAndPassCode(publicCode, passCode);
+
+        if (existingBill.isEmpty()) {
+            return null;
+        }
+
+        Bill bill = existingBill.get();
+        bill.setGroupName(dto.getGroupName());
+
+        bill.getParticipants().clear();
+        for (ParticipantDto pDto : dto.getParticipants()) {
+            BillParticipant p = new BillParticipant(
+                    pDto.getName(),
+                    pDto.getAmount(),
+                    pDto.getImageData()
+            );
+            bill.addParticipant(p);
+        }
+
+        bill = repository.save(bill);
+
+        return new BillResponseDto(bill.getPublicCode(), bill.getPassCode());
+    }
+
+    /**
+     * convert entity bill to dto bill
+     *
+     * @param existingBill entity bill
+     * @return dto bill for displaying
+     */
+    private static BillDto getBillDto(Bill existingBill) {
+        BillDto billDto = new BillDto();
+        billDto.setGroupName(existingBill.getGroupName());
+        billDto.setCurrency(existingBill.getCurrency());
+
+        List<ParticipantDto> participantDtos = new ArrayList<>();
+        for (BillParticipant item : existingBill.getParticipants()) {
+            ParticipantDto p = new ParticipantDto();
+            p.setName(item.getName());
+            p.setAmount(item.getAmount());
+            p.setImageData(item.getImageData());
+            participantDtos.add(p);
+        }
+        billDto.setParticipants(participantDtos);
+        return billDto;
+    }
+
+    /**
      * generate new public code with no duplicate
+     *
      * @return new code
      */
     private String generateNewPublicCode() {
@@ -114,6 +188,7 @@ public class BillService {
 
     /**
      * generate new pass code
+     *
      * @return new code
      */
     private String generateNewPassCode() {

@@ -9,6 +9,7 @@ import java.util.Optional;
 @Repository
 public interface BillRepository extends JpaRepository<Bill, Long> {
     Optional<Bill> findByPublicCode(String publicCode);
+    Optional<Bill> findByPublicCodeAndPassCode(String publicCode, String passCode);
     boolean existsByPublicCode(String publicCode);
     boolean existsByPublicCodeAndPassCode(String publicCode, String passCode);
 }
