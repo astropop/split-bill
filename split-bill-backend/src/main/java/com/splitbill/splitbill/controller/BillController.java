@@ -1,7 +1,9 @@
 package com.splitbill.splitbill.controller;
 
 import com.splitbill.splitbill.dto.BillDto;
+import com.splitbill.splitbill.dto.BillRequestDto;
 import com.splitbill.splitbill.dto.BillResponseDto;
+import com.splitbill.splitbill.dto.UpdateBillDto;
 import com.splitbill.splitbill.service.BillService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -43,7 +45,7 @@ public class BillController {
      * @param publicCode public code in url
      * @return group name, currency, list of users
      */
-    @GetMapping("view")
+    @GetMapping("/view/{publicCode}")
     public ResponseEntity<BillDto> viewBill(@PathVariable String publicCode) {
         try {
             BillDto dto = billService.viewBill(publicCode);
@@ -54,5 +56,38 @@ public class BillController {
         }
     }
 
+    /**
+     * API 004P01: request a bill for editing
+     *
+     * @param requestDto on form
+     * @return group name, currency, list of users
+     */
+    @PostMapping("/request")
+    public ResponseEntity<BillDto> requestBillToEdit(@RequestBody BillRequestDto requestDto) {
+        try {
+            BillDto dto = billService.requestBillToEdit(requestDto.getPublicCode(), requestDto.getPassCode());
+            return ResponseEntity.ok(dto);
+        } catch (Exception e) {
+            log.error("Error viewBillToEdit", e);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(null);
+        }
+    }
 
+    /**
+     * API 004P02: update a bill for editing
+     *
+     * @param publicCode
+     * @param updateBillDto
+     * @return
+     */
+    @PutMapping("/edit/{publicCode}")
+    public ResponseEntity<BillResponseDto> updateBill(@PathVariable String publicCode, @RequestBody UpdateBillDto updateBillDto) {
+        try {
+            BillResponseDto bill = billService.updateBill(publicCode, updateBillDto.getPassCode(), updateBillDto.getData());
+            return ResponseEntity.ok(bill);
+        } catch (Exception e) {
+            log.error("Error saveBill", e);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(null);
+        }
+    }
 }

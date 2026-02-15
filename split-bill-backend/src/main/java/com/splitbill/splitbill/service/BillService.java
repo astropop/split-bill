@@ -90,18 +90,18 @@ public class BillService {
      * @param passCode   as input
      * @return information in a bill
      */
-    public BillDto viewBillToEdit(String publicCode, String passCode) {
+    public BillDto requestBillToEdit(String publicCode, String passCode) throws RuntimeException {
         if (publicCode == null || passCode == null) {
-            return null;
+            throw new RuntimeException();
         }
         if (publicCode.length() != PUBLIC_CODE_LENGTH || passCode.length() != PASS_CODE_LENGTH) {
-            return null;
+            throw new RuntimeException();
         }
 
         Optional<Bill> existingBill = repository.findByPublicCodeAndPassCode(publicCode, passCode);
 
         if (existingBill.isEmpty()) {
-            return null;
+            throw new RuntimeException();
         }
 
         return existingBill.map(BillService::getBillDto).orElse(null);
